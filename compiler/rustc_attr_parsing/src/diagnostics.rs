@@ -2286,7 +2286,7 @@ pub(crate) struct UnknownLintHelper {
 }
 
 #[derive(Diagnostic)]
-#[diag("the compartment name in `#[cheri_compartment = \"<name>\"] cannot be empty")]
+#[diag("the compartment name in `#[cheri_compartment = \"...\"] cannot be empty")]
 pub(crate) struct CheriCompartmentEmptyName {
     #[primary_span]
     pub attr_span: Span,
