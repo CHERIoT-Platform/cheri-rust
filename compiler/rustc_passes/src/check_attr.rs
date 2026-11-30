@@ -1487,6 +1487,8 @@ impl<'tcx> CheckAttrVisitor<'tcx> {
     }
 
     fn check_cheri_compartment(&self, hir_id: HirId, attr: &AttributeKind, attr_span: Span) {
+        use rustc_abi::ExternAbi;
+
         let AttributeKind::CheriCompartment { compartment_name, .. } = attr else { unreachable!() };
 
         if !self.tcx.sess.target.is_like_cheri {
