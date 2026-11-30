@@ -3,6 +3,7 @@ error: the `cheri_compartment` attribute cannot be used on structs
    |
 LL | #[cheri_compartment = "comp1"]
    |   ^^^^^^^^^^^^^^^^^
+LL | pub struct Hello;
    |
    = help: the `cheri_compartment` attribute can be applied to crates, extern crates, foreign functions, and foreign modules
 
@@ -11,6 +12,7 @@ error: the `cheri_compartment` attribute cannot be used on statics
    |
 LL | #[cheri_compartment = "comp1"]
    |   ^^^^^^^^^^^^^^^^^
+LL | pub static mut HELLO: i32 = 0;
    |
    = help: the `cheri_compartment` attribute can be applied to crates, extern crates, foreign functions, and foreign modules
 
@@ -25,6 +27,7 @@ error: the `cheri_compartment` attribute cannot be used on functions
    |
 LL | #[cheri_compartment = "comp1"]
    |   ^^^^^^^^^^^^^^^^^
+LL | pub fn entry_point0() {}
    |
    = help: the `cheri_compartment` attribute can be applied to crates, extern crates, foreign functions, and foreign modules
 
