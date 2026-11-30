@@ -549,7 +549,7 @@ fn fn_abi_new_uncached<'tcx>(
         && tcx.sess.target.is_like_cheri
     {
         let fn_def_id = fn_instance.def_id();
-        let mut is_public = fn_def_id.is_local();
+        let mut is_public = !fn_def_id.is_local();
 
         if let Some(local_fn_def_id) = fn_def_id.as_local() {
             if let Some(vis) = tcx.effective_visibilities(()).effective_vis(local_fn_def_id) {
