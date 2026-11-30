@@ -6,7 +6,7 @@ use rustc_attr_ir::find_attr;
 use rustc_attr_ir::lang_items::LangItem;
 use rustc_hir as hir;
 use rustc_middle::middle::deduced_param_attrs::DeducedParamAttrs;
-use rustc_middle::query::{Providers};
+use rustc_middle::query::Providers;
 use rustc_middle::ty::layout::{
     FnAbiError, HasTyCtxt, HasTypingEnv, LayoutCx, LayoutOf, TyAndLayout, fn_can_unwind,
 };
