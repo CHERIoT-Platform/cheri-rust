@@ -1,12 +1,14 @@
 //! Test for Debuginfo on Vtables.
 //!
 //! CHERIoT has a `usize` of 4 bytes and a pointer (capability) size of 8 bytes.
-//! We cannot assume that they are the same size:
+//! We cannot assume that they are the same size. This causes a crash in the compiler:
 //!
 //! thread 'rustc' panicked at compiler/rustc_codegen_llvm/src/debuginfo/metadata.rs:1600:5:
 //! assertion `left == right` failed
 //!    left: (Size(4 bytes), Align(4 bytes))
 //!   right: (Size(8 bytes), Align(8 bytes))
+//!
+//! Further, the wrong size returned the array of the vtable entries with the wrong size
 //!
 //! This test checks the debug information for vtables in the presence of size differences between
 //! `usize` and pointers.
@@ -40,8 +42,12 @@ pub trait SomeTraitWithGenerics<T, U> {
 }
 
 // super trait example
-pub trait SomeTraitA { fn method_a(&self) -> u32; }
-pub trait SomeTraitB { fn method_b(&self) -> u32; }
+pub trait SomeTraitA {
+    fn method_a(&self) -> u32;
+}
+pub trait SomeTraitB {
+    fn method_b(&self) -> u32;
+}
 pub trait SomeSuperTrait: SomeTraitA + SomeTraitB {
     fn method_c(&self) -> u32;
 }
@@ -64,15 +70,21 @@ impl SomeTraitWithGenerics<u64, i8> for Foo {
 }
 
 impl SomeTraitA for Foo {
-    fn method_a(&self) -> u32 { 42 }
+    fn method_a(&self) -> u32 {
+        42
+    }
 }
 
 impl SomeTraitB for Foo {
-    fn method_b(&self) -> u32 { 43 }
+    fn method_b(&self) -> u32 {
+        43
+    }
 }
 
 impl SomeSuperTrait for Foo {
-    fn method_c(&self) -> u32 { 33 }
+    fn method_c(&self) -> u32 {
+        33
+    }
 }
 
 pub fn foo(x: &Foo) -> (u32, (u64, i8), &dyn Send) {
@@ -124,7 +136,6 @@ pub fn bar(x: &Foo) -> (u32, u32, u32, u32) {
 // CHECK: !DIDerivedType(tag: DW_TAG_member, name: "align",         scope: ![[VTABLE_4]], {{.*}}baseType: ![[USIZE]], size: 32, align: 32, offset: 128)
 // CHECK: !DIDerivedType(tag: DW_TAG_member, name: "__method3",     scope: ![[VTABLE_4]], {{.*}}baseType: ![[PTR]],   size: 64, align: 64, offset: 192)
 
-
 // vtable Foo as SomeSuperTrait, this should have __method3 at bit-offset 192,
 //                                                 __method4 at bit-offset 256
 //                                                 __super_trait_ptr5 at bit offset 320
@@ -138,3 +149,10 @@ pub fn bar(x: &Foo) -> (u32, u32, u32, u32) {
 // CHECK: !DIDerivedType(tag: DW_TAG_member, name: "__method4",           scope: ![[VTABLE_5]], {{.*}}baseType: ![[PTR]],   size: 64, align: 64, offset: 256)
 // CHECK: !DIDerivedType(tag: DW_TAG_member, name: "__super_trait_ptr5",  scope: ![[VTABLE_5]], {{.*}}baseType: ![[PTR]],   size: 64, align: 64, offset: 320)
 // CHECK: !DIDerivedType(tag: DW_TAG_member, name: "__method6",           scope: ![[VTABLE_5]], {{.*}}baseType: ![[PTR]],   size: 64, align: 64, offset: 384)
+
+// the vtable for the &dyn SomeTrait should have  5 elements in the entry array and 320 bits size.
+// CHECK: ![[VTABLE_6:[0-9]+]] = !DICompositeType(tag: DW_TAG_structure_type, name: "&dyn vtable_debuginfo::SomeTrait", {{.*}}size: 128, align: 64
+// CHECK:                        !DIDerivedType(tag: DW_TAG_member,           name: "vtable", scope: ![[VTABLE_6]], {{.*}}baseType: ![[BASE_TY:[0-9]+]], size: 64, align: 64, offset: 64)
+// CHECK: ![[BASE_TY]]         = !DIDerivedType(tag: DW_TAG_pointer_type, {{.*}}baseType: ![[BASE_TY2:[0-9]+]], size:  64, align: 64
+// here is where we want 5x64 - 320 bits with alignment of 64 (pointer)
+// CHECK: ![[BASE_TY2]]        = !DICompositeType(tag: DW_TAG_array_type,       baseType: ![[PTR]],             size: 320, align: 64
