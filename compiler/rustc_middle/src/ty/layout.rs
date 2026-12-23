@@ -921,11 +921,21 @@ where
                                 tcx.instantiate_bound_regions_with_erased(principal)
                             }),
                         );
+                        // on platforms where the pointer size is larger than the address size, then
+                        // we should use a const *() type instead of usize for the vtable entries.
+                        // note: this depends on that we are not packing N usized fields into a
+                        // a single pointer-sized field.
+                        // FIXME: properly type (e.g. usize and fn pointers) the fields.
+                        let entry_ty =
+                            if tcx.data_layout.pointer_size() > tcx.data_layout.address_size() {
+                                Ty::new_imm_ptr(tcx, tcx.types.unit)
+                            } else {
+                                tcx.types.usize
+                            };
                         Ty::new_imm_ref(
                             tcx,
                             tcx.lifetimes.re_static,
-                            // FIXME: properly type (e.g. usize and fn pointers) the fields.
-                            Ty::new_array(tcx, tcx.types.usize, min_count.try_into().unwrap()),
+                            Ty::new_array(tcx, entry_ty, min_count.try_into().unwrap()),
                         )
                     };
 
